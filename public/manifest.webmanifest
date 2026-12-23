@@ -1,0 +1,9 @@
+{
+  "name": "vue-ops-kanban-pwa",
+  "short_name": "Ops Kanban",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#09090b",
+  "theme_color": "#10b981",
+  "icons": []
+}
