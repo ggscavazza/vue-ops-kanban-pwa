@@ -1,0 +1,9 @@
+{
+  "name": "vue-ops-kanban-pwa",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test kanbanBoard.test.ts"
+  }
+}
