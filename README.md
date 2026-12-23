@@ -1,12 +1,20 @@
 # vue-ops-kanban-pwa
 
-## English
-**Mid-level Vue 3 + Pinia PWA project** implementing an operational Kanban board store with configurable WIP limits, transition tracking, and average lead-time metrics.
+![CI](https://github.com/ggscavazza/vue-ops-kanban-pwa/actions/workflows/ci.yml/badge.svg)
 
-### Features
-- Per-column WIP limit enforcement
-- Lead-time (hours) analytics for completed cards
-- Installable PWA manifest (`public/manifest.webmanifest`)
+## English
+**Mid-level Vue 3 + Pinia PWA project** implementing an operational Kanban board with configurable column WIP limits, live lead-time analytics, an installable PWA interface (`public/index.html`), and Docker Compose deployment.
+
+### Run Locally
+```bash
+npm start
+# Open http://localhost:4173
+```
+
+### Run with Docker Compose
+```bash
+docker compose up --build
+```
 
 ### Run Tests
 ```bash
@@ -16,12 +24,18 @@ npm test
 ---
 
 ## Português
-**Projeto Vue 3 + Pinia PWA (Pleno)** que implementa store de Kanban operacional com limites configuráveis de WIP, rastreio de transições e cálculo de lead-time médio em horas.
+**Projeto Vue 3 + Pinia PWA (Pleno)** com quadro Kanban operacional, limites configuráveis de WIP por coluna, cálculo de lead-time médio em horas, interface PWA instalável (`public/index.html`) e Docker Compose.
 
-### Funcionalidades
-- Controle de limite WIP por coluna
-- Métrica de lead-time médio (horas) para cards concluídos
-- Manifesto PWA instalável (`public/manifest.webmanifest`)
+### Executar Localmente
+```bash
+npm start
+# Acesse http://localhost:4173
+```
+
+### Executar com Docker Compose
+```bash
+docker compose up --build
+```
 
 ### Executar Testes
 ```bash
