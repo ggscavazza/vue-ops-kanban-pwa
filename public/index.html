@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#09090b">
+  <title>Ops Kanban Board — PWA Showcase</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #09090b;
+      --surface: #18181b;
+      --border: #27272a;
+      --text: #f4f4f5;
+      --muted: #a1a1aa;
+      --accent: #10b981;
+      --danger: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 1.25rem;
+    }
+    header {
+      max-width: 1200px;
+      margin: 0 auto 1rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1rem;
+    }
+    h1 { margin: 0; font-size: 1.3rem; }
+    .metrics { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+    .metric {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0.5rem;
+      padding: 0.45rem 0.8rem;
+      font-size: 0.85rem;
+    }
+    .metric strong { color: var(--accent); margin-left: 0.35rem; }
+    form {
+      max-width: 1200px;
+      margin: 0 auto 1rem;
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+    input[type="text"] {
+      flex: 1;
+      min-width: 220px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 0.5rem;
+      padding: 0.55rem 0.8rem;
+    }
+    button {
+      background: #27272a;
+      color: var(--text);
+      border: 1px solid #3f3f46;
+      border-radius: 0.45rem;
+      padding: 0.4rem 0.65rem;
+      cursor: pointer;
+      font-size: 0.8rem;
+    }
+    button.primary {
+      background: var(--accent);
+      color: #052e16;
+      border: none;
+      font-weight: 700;
+      padding: 0.55rem 1rem;
+    }
+    #alert {
+      max-width: 1200px;
+      margin: 0 auto 0.75rem;
+      color: var(--danger);
+      font-size: 0.85rem;
+      min-height: 1.2rem;
+    }
+    .board {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 1rem;
+    }
+    .col {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0.75rem;
+      padding: 0.85rem;
+      min-height: 320px;
+    }
+    .col-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin-bottom: 0.75rem;
+    }
+    .wip { color: var(--muted); font-size: 0.75rem; font-weight: 600; }
+    .card {
+      background: #09090b;
+      border: 1px solid var(--border);
+      border-radius: 0.55rem;
+      padding: 0.75rem;
+      margin-bottom: 0.6rem;
+    }
+    .card-id { color: var(--accent); font-size: 0.72rem; font-weight: 700; }
+    .card-title { margin: 0.25rem 0 0.55rem; font-size: 0.9rem; }
+    .card-actions { display: flex; gap: 0.4rem; justify-content: space-between; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Ops Kanban Board</h1>
+      <span style="color:var(--muted);font-size:0.8rem;">Vue 3 / Pinia Architecture · WIP Limits · Lead-Time Analytics</span>
+    </div>
+    <div class="metrics">
+      <div class="metric">Total Cards <strong id="totalCards">0</strong></div>
+      <div class="metric">Done <strong id="doneCards">0</strong></div>
+      <div class="metric">Avg Lead Time <strong id="leadTime">0.00 h</strong></div>
+    </div>
+  </header>
+
+  <form id="addForm">
+    <input id="cardTitle" type="text" placeholder="Add operational task (e.g., Rotate PostgreSQL credentials)" required>
+    <button class="primary" type="submit">Add to Backlog</button>
+  </form>
+  <div id="alert" role="alert"></div>
+
+  <main class="board" id="board"></main>
+
+  <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    }
+
+    const COLUMNS = [
+      { key: "backlog", label: "Backlog", wip: null },
+      { key: "in_progress", label: "In Progress", wip: 3 },
+      { key: "review", label: "Review", wip: 2 },
+      { key: "done", label: "Done", wip: null },
+    ];
+    const ORDER = COLUMNS.map((c) => c.key);
+
+    let seq = 4;
+    const now = Date.now();
+    const cards = [
+      { id: "OPS-1", title: "Audit Redis eviction policy", column: "backlog", createdAtMs: now - 7_200_000 },
+      { id: "OPS-2", title: "Rotate staging TLS certificates", column: "in_progress", createdAtMs: now - 5_400_000 },
+      { id: "OPS-3", title: "Verify RabbitMQ DLQ alerts", column: "review", createdAtMs: now - 10_800_000 },
+    ];
+
+    function setAlert(msg) {
+      document.getElementById("alert").textContent = msg;
+    }
+
+    function moveCard(id, dir) {
+      setAlert("");
+      const card = cards.find((c) => c.id === id);
+      if (!card) return;
+      const nextIdx = ORDER.indexOf(card.column) + dir;
+      if (nextIdx < 0 || nextIdx >= ORDER.length) return;
+      const target = COLUMNS[nextIdx];
+      if (target.wip !== null) {
+        const count = cards.filter((c) => c.column === target.key).length;
+        if (count >= target.wip) {
+          setAlert(`WIP limit reached for "${target.label}" (${target.wip}).`);
+          return;
+        }
+      }
+      card.column = target.key;
+      if (target.key === "done") card.completedAtMs = Date.now();
+      render();
+    }
+
+    function render() {
+      const board = document.getElementById("board");
+      board.innerHTML = "";
+      COLUMNS.forEach((col, colIdx) => {
+        const colCards = cards.filter((c) => c.column === col.key);
+        const section = document.createElement("section");
+        section.className = "col";
+        section.innerHTML = `<div class="col-header"><span>${col.label}</span><span class="wip">${colCards.length}${col.wip !== null ? " / " + col.wip : ""}</span></div>`;
+        colCards.forEach((card) => {
+          const el = document.createElement("article");
+          el.className = "card";
+          el.innerHTML = `<div class="card-id">${card.id}</div><div class="card-title"></div><div class="card-actions"></div>`;
+          el.querySelector(".card-title").textContent = card.title;
+          const actions = el.querySelector(".card-actions");
+          if (colIdx > 0) {
+            const back = document.createElement("button");
+            back.type = "button";
+            back.textContent = "← Back";
+            back.onclick = () => moveCard(card.id, -1);
+            actions.appendChild(back);
+          }
+          if (colIdx < COLUMNS.length - 1) {
+            const fwd = document.createElement("button");
+            fwd.type = "button";
+            fwd.textContent = "Advance →";
+            fwd.onclick = () => moveCard(card.id, 1);
+            actions.appendChild(fwd);
+          }
+          section.appendChild(el);
+        });
+        board.appendChild(section);
+      });
+
+      const done = cards.filter((c) => c.column === "done" && c.completedAtMs);
+      const avgHours = done.length === 0
+        ? 0
+        : done.reduce((acc, c) => acc + (c.completedAtMs - c.createdAtMs), 0) / done.length / 3_600_000;
+      document.getElementById("totalCards").textContent = String(cards.length);
+      document.getElementById("doneCards").textContent = String(done.length);
+      document.getElementById("leadTime").textContent = `${avgHours.toFixed(2)} h`;
+    }
+
+    document.getElementById("addForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const input = document.getElementById("cardTitle");
+      const title = input.value.trim();
+      if (!title) return;
+      cards.push({ id: `OPS-${seq++}`, title, column: "backlog", createdAtMs: Date.now() });
+      input.value = "";
+      setAlert("");
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>

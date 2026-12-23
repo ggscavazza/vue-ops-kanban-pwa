@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test kanbanBoard.test.ts"
+    "test": "node --test kanbanBoard.test.ts",
+    "start": "node server.ts"
   }
 }
